@@ -1,5 +1,14 @@
 # Touchline
 
+## Free hosted version (v2.2)
+
+Touchline now has a free hosting option using Render and Supabase, with Google sign-in. Profiles, private notes and invitations are stored online, so restarting the app does not remove them. Players and scouts choose their workspace when they first sign in, and that choice stays with their account.
+
+Follow the [free hosting guide](docs/FREE_HOSTING.md) for this setup. It includes the database SQL, hosting settings and Google sign-in steps. It uses the free hosting address and does not need a purchased domain or an email service. Free-plan limits and inactive-service pauses still apply.
+
+The setup and email/password instructions below describe the **local SQLite mode**. Use the linked guide for the Google/Supabase hosted mode. Existing local accounts are not automatically transferred. The Google sign-in flow still needs a live check once the hosting accounts are configured.
+
+
 Touchline is a grassroots football application where players can share their profiles and scouts can keep private notes, send trial invitations and receive notifications. The local application uses four Node.js services behind an API gateway. Version 2 introduced individual accounts and SQLite storage, while version 2.1 improves how players and scouts use the application.
 
 ## What is new in version 2.1

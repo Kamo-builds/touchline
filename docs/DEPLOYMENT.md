@@ -1,3 +1,7 @@
+# Free hosting option
+
+For Render Free, Supabase Free and Google sign-in, follow [FREE_HOSTING.md](FREE_HOSTING.md). The persistent-disk and email-provider instructions below apply to the original SQLite deployment, not the free hosted mode.
+
 # Deploying the full backend
 
 ## What is ready

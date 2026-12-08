@@ -1,3 +1,9 @@
+# Update to the free hosted version
+
+This ZIP contains the complete v2.2 project. Upload the contents of its inner `Touchline` folder to the existing repository, keeping the directories intact. Use `docs/FREE_HOSTING.md` for the online setup. The earlier guide below describes v2.1 local improvements.
+
+Keep your previous ZIP and local data as a backup. Google/Supabase mode starts with new online accounts; it does not migrate existing SQLite accounts automatically. Do not upload `.env`, runtime databases or backups to GitHub.
+
 # Trying the updated Touchline project
 
 1. Extract the new ZIP into a new folder and keep the original project folder.

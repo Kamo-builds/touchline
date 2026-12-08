@@ -1,3 +1,15 @@
+# Version 2.2 — free hosted mode
+
+- Added Google sign-in through Supabase using a browser-bound PKCE callback and an HttpOnly application session cookie. Sessions expire after eight hours; signing out removes the server session.
+- Added online storage for profiles, watchlists, invitations, notifications and accounts. Private data is available through the server only.
+- Kept local SQLite and email/password mode for existing local use.
+- Added revision checks and serialised state operations to avoid silently overwriting competing changes.
+- Kept registered profiles during the original sample-data upgrade.
+- Added a Free Render configuration, Supabase SQL and a step-by-step deployment guide.
+- Added hosted-data exports and cloud-mode integration tests using an emulated Supabase API.
+
+The live Google consent flow, Supabase SQL execution and hosted restart check remain to be verified with configured accounts. This is a small portfolio prototype, not a production-scale service. No live deployment has been made as part of this update.
+
 # Touchline 2.1.0
 
 ## Improvements
