@@ -1,0 +1,17 @@
+{
+  "name": "touchline",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node start.mjs",
+    "test": "node --test test/*.test.mjs",
+    "backup": "node scripts/backup.mjs",
+    "dev": "node scripts/preview.mjs",
+    "test:browser": "node qa/browser-smoke.mjs",
+    "test:dom": "node qa/dom-smoke.mjs"
+  }
+}

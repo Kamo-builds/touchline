@@ -1,0 +1,53 @@
+services:
+  gateway:
+    build: .
+    command: node services/gateway.mjs
+    restart: unless-stopped
+    ports: ["127.0.0.1:4100:4100"]
+    environment:
+      NODE_ENV: development
+      APP_ORIGIN: http://localhost:4100
+      HOST: 0.0.0.0
+      DATA_DIR: /app/data
+      SERVICE_KEY: ${SERVICE_KEY:?Set SERVICE_KEY in .env}
+      PLAYER_URL: http://player:4101
+      SCOUTING_URL: http://scouting:4102
+      INVITATION_URL: http://invitation:4103
+      NOTIFICATION_URL: http://notification:4104
+    volumes: ["accounts:/app/data"]
+    depends_on: [player, scouting, invitation, notification]
+  player:
+    build: .
+    command: node services/player.mjs
+    restart: unless-stopped
+    environment: &internal
+      SERVICE_HOST: 0.0.0.0
+      DATA_DIR: /app/data
+      SERVICE_KEY: ${SERVICE_KEY:?Set SERVICE_KEY in .env}
+      PLAYER_URL: http://player:4101
+      NOTIFICATION_URL: http://notification:4104
+    volumes: ["players:/app/data"]
+  scouting:
+    build: .
+    command: node services/scouting.mjs
+    restart: unless-stopped
+    environment: *internal
+    volumes: ["scouting:/app/data"]
+  invitation:
+    build: .
+    command: node services/invitation.mjs
+    restart: unless-stopped
+    environment: *internal
+    volumes: ["invitations:/app/data"]
+  notification:
+    build: .
+    command: node services/notification.mjs
+    restart: unless-stopped
+    environment: *internal
+    volumes: ["notifications:/app/data"]
+volumes:
+  accounts:
+  players:
+  scouting:
+  invitations:
+  notifications:

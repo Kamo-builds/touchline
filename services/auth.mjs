@@ -1,0 +1,38 @@
+import {randomBytes,createHash,scrypt,timingSafeEqual,randomUUID} from 'node:crypto';
+import {promisify} from 'node:util';import fs from 'node:fs';import path from 'node:path';
+import {database,dataDir,transaction} from './storage.mjs';import {fail,text} from './common.mjs';
+const sql=database('auth');
+sql.exec(`CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,email TEXT NOT NULL UNIQUE,name TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN ('player','scout')),player_id TEXT UNIQUE,password_hash TEXT NOT NULL,verified INTEGER NOT NULL DEFAULT 0,created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,expires INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS session_user ON sessions(user_id);
+CREATE TABLE IF NOT EXISTS tokens(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,purpose TEXT NOT NULL,expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS limits(key TEXT PRIMARY KEY,count INTEGER NOT NULL,expires INTEGER NOT NULL); PRAGMA user_version=1;`);
+const digest=s=>createHash('sha256').update(s).digest('hex'),derive=promisify(scrypt);
+export const production=process.env.NODE_ENV==='production';
+export const appOrigin=(process.env.APP_ORIGIN||'http://localhost:'+(process.env.PORT||4100)).replace(/\/$/,'');
+if(production&&(!appOrigin.startsWith('https://')||!process.env.RESEND_API_KEY||!process.env.EMAIL_FROM||!process.env.SERVICE_KEY||process.env.SERVICE_KEY.length<32))throw Error('Production requires HTTPS APP_ORIGIN, RESEND_API_KEY, EMAIL_FROM and a SERVICE_KEY of at least 32 characters.');
+export const publicUser=u=>u?{id:u.id,email:u.email,name:u.name,role:u.role,playerId:u.player_id||undefined}:null;
+function passwordCheck(v){if(typeof v!=='string'||v.length<15||v.length>128)fail(400,'Use a password of 15 to 128 characters.');return v;}
+function emailCheck(v){const e=text(v,'Email',254).toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))fail(400,'Enter a valid email address.');return e;}
+let hashing=0;
+async function hash(password,salt=randomBytes(16).toString('hex')){if(hashing>=2)fail(429,'Sign-in is busy. Please try again shortly.');hashing++;try{return salt+':'+Buffer.from(await derive(password,salt,64,{N:131072,r:8,p:1,maxmem:160*1024*1024})).toString('hex');}finally{hashing--;}}
+const dummy='00000000000000000000000000000000:'+ '0'.repeat(128);
+export function limit(key,max=10,window=15*60000){const now=Date.now();sql.prepare('DELETE FROM limits WHERE expires<?').run(now);const row=sql.prepare('SELECT * FROM limits WHERE key=?').get(key);if(row&&row.count>=max)fail(429,'Too many attempts. Please try again later.');sql.prepare('INSERT INTO limits VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1').run(key,now+window);}
+async function mail(email,purpose,token){
+ const link=appOrigin+'/#'+purpose+'='+token,subject=purpose==='verify'?'Verify your Touchline email':'Reset your Touchline password';
+ const message={to:email,subject,text:`${subject}\n\n${link}\n\nThis link expires in ${purpose==='verify'?'24 hours':'30 minutes'}. If you did not request it, ignore this message.`};
+ if(process.env.RESEND_API_KEY){const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:process.env.EMAIL_FROM,to:[email],subject,text:message.text}),signal:AbortSignal.timeout(10000)});if(!r.ok)fail(503,'Email delivery is unavailable. Please try again later.');}
+ else{const folder=path.join(dataDir,'mail');fs.mkdirSync(folder,{recursive:true,mode:0o700});fs.writeFileSync(path.join(folder,Date.now()+'-'+randomUUID()+'.txt'),JSON.stringify(message,null,2),{mode:0o600});console.log('Local account email saved in data/mail.');}
+}
+async function issue(u,purpose){const token=randomBytes(32).toString('hex');sql.prepare('DELETE FROM tokens WHERE expires<?').run(Date.now());sql.prepare('DELETE FROM tokens WHERE user_id=? AND purpose=?').run(u.id,purpose);sql.prepare('INSERT INTO tokens VALUES (?,?,?,?)').run(digest(token),u.id,purpose,Date.now()+(purpose==='verify'?86400000:1800000));await mail(u.email,purpose,token);}
+const generic={message:'If the account is eligible, an email has been sent.'+(!production&&!process.env.RESEND_API_KEY?' For local testing, open the latest file in data/mail and copy its link into your browser.':'')};
+export async function register(b){const email=emailCheck(b.email),password=passwordCheck(b.password),name=text(b.name,'Name',150);if(!['scout','player'].includes(b.role))fail(400,'Choose player or scout.');const passwordHash=await hash(password);if(sql.prepare('SELECT id FROM users WHERE email=?').get(email))return generic;
+ const playerId=b.role==='player'?'p-'+randomUUID():null,id=playerId?'player-'+playerId:'scout-'+randomUUID(),u={id,email,name,role:b.role,player_id:playerId};
+ sql.prepare('INSERT INTO users VALUES (?,?,?,?,?,?,0,?)').run(id,email,name,b.role,playerId,passwordHash,Date.now());await issue(u,'verify');return generic;}
+export async function recover(b,purpose){const email=emailCheck(b.email);limit('email:'+digest(email)+':'+purpose,3);const u=sql.prepare('SELECT * FROM users WHERE email=?').get(email);if(u&&(purpose==='reset'?u.verified:!u.verified))await issue(u,purpose);return generic;}
+export async function consume(b,purpose){const token=typeof b.token==='string'?b.token:'';if(!/^[a-f0-9]{64}$/.test(token))fail(400,'Invalid or expired link.');const key=digest(token);if(!sql.prepare('SELECT token_hash FROM tokens WHERE token_hash=? AND purpose=? AND expires>?').get(key,purpose,Date.now()))fail(400,'Invalid or expired link.');let next;if(purpose==='reset')next=await hash(passwordCheck(b.password));
+ transaction(sql,()=>{const t=sql.prepare('SELECT * FROM tokens WHERE token_hash=? AND purpose=? AND expires>?').get(key,purpose,Date.now());if(!t)fail(400,'Invalid or expired link.');if(purpose==='verify')sql.prepare('UPDATE users SET verified=1 WHERE id=?').run(t.user_id);else{sql.prepare('UPDATE users SET password_hash=? WHERE id=?').run(next,t.user_id);sql.prepare('DELETE FROM sessions WHERE user_id=?').run(t.user_id);}sql.prepare('DELETE FROM tokens WHERE user_id=? AND purpose=?').run(t.user_id,purpose);});return {message:purpose==='verify'?'Email verified. You can now sign in.':'Password updated. Sign in with your new password.'};}
+export async function login(b){const email=emailCheck(b.email);limit('login:'+digest(email),10);const u=sql.prepare('SELECT * FROM users WHERE email=?').get(email),stored=u?.password_hash||dummy;const candidate=await hash(String(b.password||'').slice(0,128),stored.split(':')[0]);if(!u||!timingSafeEqual(Buffer.from(candidate),Buffer.from(stored)))fail(401,'Incorrect email or password.');if(!u.verified)fail(403,'Verify your email before signing in.');const token=randomBytes(32).toString('hex');sql.prepare('DELETE FROM sessions WHERE expires<?').run(Date.now());sql.prepare('INSERT INTO sessions VALUES (?,?,?)').run(digest(token),u.id,Date.now()+8*3600000);return {user:publicUser(u),token};}
+export function current(token){if(!token)return null;return publicUser(sql.prepare('SELECT users.* FROM sessions JOIN users ON users.id=sessions.user_id WHERE token_hash=? AND expires>?').get(digest(token),Date.now()));}
+export function logout(token){if(token)sql.prepare('DELETE FROM sessions WHERE token_hash=?').run(digest(token));}
+export function cookie(token=''){return `touchline=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${token?28800:0}${production?'; Secure':''}`;}

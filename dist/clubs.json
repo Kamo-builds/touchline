@@ -1,0 +1,110 @@
+{
+  "Flint FC": {
+    "name": "Flint FC",
+    "code": "FLT",
+    "base": "#101d35",
+    "accent": "#ff6b35",
+    "pattern": "sash",
+    "town": "Soweto",
+    "province": "Gauteng"
+  },
+  "Rook Athletic": {
+    "name": "Rook Athletic",
+    "code": "ROK",
+    "base": "#161923",
+    "accent": "#e7eaf0",
+    "pattern": "checks",
+    "town": "Pretoria",
+    "province": "Gauteng"
+  },
+  "Drift Athletic": {
+    "name": "Drift Athletic",
+    "code": "DRF",
+    "base": "#05385b",
+    "accent": "#28e1dc",
+    "pattern": "waves",
+    "town": "Durban",
+    "province": "KwaZulu-Natal"
+  },
+  "Ember FC": {
+    "name": "Ember FC",
+    "code": "EMB",
+    "base": "#6b1029",
+    "accent": "#ffb23e",
+    "pattern": "chevron",
+    "town": "Cape Town",
+    "province": "Western Cape"
+  },
+  "Veld FC": {
+    "name": "Veld FC",
+    "code": "VLD",
+    "base": "#164d38",
+    "accent": "#def077",
+    "pattern": "pinstripe",
+    "town": "Potchefstroom",
+    "province": "North West"
+  },
+  "Slate FC": {
+    "name": "Slate FC",
+    "code": "SLT",
+    "base": "#333c57",
+    "accent": "#aba7ff",
+    "pattern": "diagonal",
+    "town": "Bloemfontein",
+    "province": "Free State"
+  },
+  "Kestrel FC": {
+    "name": "Kestrel FC",
+    "code": "KES",
+    "base": "#005c75",
+    "accent": "#e9f6ff",
+    "pattern": "hoops",
+    "town": "Gqeberha",
+    "province": "Eastern Cape"
+  },
+  "Bracken FC": {
+    "name": "Bracken FC",
+    "code": "BRK",
+    "base": "#243c26",
+    "accent": "#edc4a0",
+    "pattern": "split",
+    "town": "Mbombela",
+    "province": "Mpumalanga"
+  },
+  "Cinder FC": {
+    "name": "Cinder FC",
+    "code": "CND",
+    "base": "#242327",
+    "accent": "#ef435d",
+    "pattern": "bolts",
+    "town": "Polokwane",
+    "province": "Limpopo"
+  },
+  "Ridge Athletic": {
+    "name": "Ridge Athletic",
+    "code": "RDG",
+    "base": "#e9dadd",
+    "accent": "#51316c",
+    "pattern": "diamond",
+    "town": "Kimberley",
+    "province": "Northern Cape"
+  },
+  "Vale United": {
+    "name": "Vale United",
+    "code": "VAL",
+    "base": "#155c5c",
+    "accent": "#f3cc53",
+    "pattern": "vertical",
+    "town": "Stellenbosch",
+    "province": "Western Cape"
+  },
+  "Stride FC": {
+    "name": "Stride FC",
+    "code": "STD",
+    "base": "#143e8b",
+    "accent": "#ff91b3",
+    "pattern": "blocks",
+    "town": "Pietermaritzburg",
+    "province": "KwaZulu-Natal"
+  }
+}
